@@ -1,0 +1,34 @@
+{
+    "rewrites": [
+        {
+            "source": "/generate-signal",
+            "destination": "/api/index.py"
+        },
+        {
+            "source": "/check-result",
+            "destination": "/api/index.py"
+        },
+        {
+            "source": "/stats",
+            "destination": "/api/index.py"
+        },
+        {
+            "source": "/health",
+            "destination": "/api/index.py"
+        },
+        {
+            "source": "/market-status",
+            "destination": "/api/index.py"
+        },
+        {
+            "source": "/(.*)",
+            "destination": "/index.html"
+        }
+    ],
+    "env": {
+        "PYTHON_VERSION": "3.9"
+    },
+    "regions": [
+        "iad1"
+    ]
+}

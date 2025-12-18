@@ -1,0 +1,752 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SUPER ELITE - Advanced Forex Binary Signals</title>
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Roboto+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+    
+    <!-- Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <link rel="stylesheet" href="style.css">
+    <script type="text/javascript" src="https://s3.tradingview.com/tv.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+</head>
+
+<body>
+    <!-- 3D Background Container -->
+    <div id="canvas-container"></div>
+
+    <div class="wrapper">
+        <header>
+            <div class="brand">
+                <img src="logo.png" alt="SUPER ELITE Logo" class="brand-logo">
+                <div class="brand-text">SUPER ELITE</div>
+            </div>
+            <div class="header-status">
+                <div class="status-badge" id="connectionStatus">
+                    <div class="status-dot" id="statusDot"></div>
+                    <span id="statusText">CHECKING...</span>
+                </div>
+                <div class="status-badge market-badge" id="marketStatus">
+                    <div class="status-dot" id="marketIndicator"></div>
+                    <span id="marketStatusText">MARKET STATUS</span>
+                </div>
+            </div>
+        </header>
+
+        <main class="main-content">
+            <!-- Stats HUD -->
+            <section class="hud-section">
+                <div class="hud-panel">
+                    <div class="hud-title">TOTAL SIGNALS</div>
+                    <div class="hud-value" id="totalSignals">0</div>
+                    <div class="hud-subtitle">ACTIVE TRADES</div>
+                </div>
+                <div class="hud-panel">
+                    <div class="hud-title">ACCURACY RATE</div>
+                    <div class="hud-value" id="winRate">0%</div>
+                    <div class="hud-subtitle">WIN PROBABILITY</div>
+                </div>
+                <div class="hud-panel">
+                    <div class="hud-title">WIN STREAK</div>
+                    <div class="hud-value" id="winStreak">0</div>
+                    <div class="hud-subtitle">CONSECUTIVE WINS</div>
+                </div>
+                <div class="hud-panel">
+                    <div class="hud-title">SUCCESS SCORE</div>
+                    <div class="hud-value" id="successScore">0/0</div>
+                    <div class="hud-subtitle">WINS / TOTAL</div>
+                </div>
+            </section>
+
+            <!-- Control Panel -->
+            <section class="control-section">
+                <div class="glass-panel">
+                    <div class="panel-header">
+                        <i class="fa-solid fa-sliders"></i>
+                        <span>SIGNAL CONFIGURATION</span>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">FOREX PAIR</label>
+                        <select id="pair" class="glass-select" onchange="updateChart()">
+                            <option>EURUSD</option>
+                            <option>GBPUSD</option>
+                            <option>USDJPY</option>
+                            <option>AUDUSD</option>
+                            <option>USDCAD</option>
+                            <option>EURGBP</option>
+                            <option>EURJPY</option>
+                            <option>GBPJPY</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">EXPIRY TIMEFRAME</label>
+                        <select id="timeframe" class="glass-select">
+                            <option value="1">1 MINUTE</option>
+                            <option value="2">2 MINUTES</option>
+                            <option value="3">3 MINUTES</option>
+                            <option value="5">5 MINUTES</option>
+                            <option value="10">10 MINUTES</option>
+                            <option value="15">15 MINUTES</option>
+                        </select>
+                    </div>
+
+                    <button class="btn-primary" onclick="generateSignal()" id="generateBtn">
+                        <i class="fa-solid fa-rocket"></i>
+                        <span>GENERATE SIGNAL</span>
+                    </button>
+
+                    <div id="output" class="output-box">
+                        <div class="output-content">
+                            <div class="output-icon">📡</div>
+                            <div class="output-text">READY TO ANALYZE MARKET... CLICK BUTTON TO START.</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="glass-panel chart-panel">
+                    <div class="panel-header">
+                        <i class="fa-solid fa-chart-candlestick"></i>
+                        <span>LIVE MARKET CHART</span>
+                    </div>
+                    <div id="tradingview_chart" class="chart-wrapper"></div>
+                    <div id="log" class="log-box">✅ SYSTEM INITIALIZED AND READY.</div>
+                </div>
+            </section>
+
+            <!-- Signal History -->
+            <section class="history-section">
+                <div class="glass-panel">
+                    <div class="panel-header">
+                        <i class="fa-solid fa-database"></i>
+                        <span>SIGNAL HISTORY & PERFORMANCE</span>
+                        <button class="btn-clear" onclick="clearHistory()" id="clearBtn">
+                            <i class="fa-solid fa-trash"></i>
+                        </button>
+                    </div>
+                    <div class="table-wrapper">
+                        <table class="signal-table">
+                            <thead>
+                                <tr>
+                                    <th>TIME</th>
+                                    <th>PAIR</th>
+                                    <th>SIGNAL</th>
+                                    <th>CONFIDENCE</th>
+                                    <th>ENTRY TIME</th>
+                                    <th>EXPIRY TIME</th>
+                                    <th>ENTRY PRICE</th>
+                                    <th>CLOSE PRICE</th>
+                                    <th>RESULT</th>
+                                </tr>
+                            </thead>
+                            <tbody id="signalHistory">
+                                <tr>
+                                    <td colspan="9" class="empty-state">NO SIGNALS YET.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <footer>
+            <div>COORD: SYSTEM_ACTIVE</div>
+            <div>© 2024 SUPER ELITE</div>
+            <div>RENDER: WEBGL_2.0</div>
+        </footer>
+    </div>
+
+    <script>
+        let signalHistory = [];
+        let tradingViewWidget = null;
+        let connectionCheckInterval = null;
+        let marketStatusInterval = null;
+        
+        // Auto-detect backend URL
+        function getBackendURL() {
+            if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
+                return 'http://127.0.0.1:5000';
+            }
+            return window.location.origin;
+        }
+        
+        const BACKEND_URL = getBackendURL();
+
+        // Market hours detection
+        function isForexMarketOpen() {
+            const now = new Date();
+            const day = now.getUTCDay();
+            const hour = now.getUTCHours();
+            const minute = now.getUTCMinutes();
+            const timeUTC = hour * 60 + minute;
+            
+            if (day === 0 || day === 6) {
+                return false;
+            }
+            
+            if (day === 5 && timeUTC >= 22 * 60) {
+                return false;
+            }
+            
+            if (day === 1 && timeUTC < 0) {
+                return false;
+            }
+            
+            return true;
+        }
+
+        function getMarketStatus() {
+            const isOpen = isForexMarketOpen();
+            const indicator = document.getElementById('marketIndicator');
+            const statusText = document.getElementById('marketStatusText');
+            
+            if (isOpen) {
+                indicator.className = 'status-dot active';
+                statusText.textContent = 'MARKET OPEN';
+            } else {
+                indicator.className = 'status-dot inactive';
+                statusText.textContent = 'MARKET CLOSED';
+            }
+            
+            return isOpen;
+        }
+
+        // Connection status check
+        async function checkConnection() {
+            try {
+                const response = await fetch(`${BACKEND_URL}/health`, {
+                    method: 'GET',
+                    signal: AbortSignal.timeout(3000)
+                });
+                
+                if (response.ok) {
+                    updateConnectionStatus(true);
+                    return true;
+                } else {
+                    updateConnectionStatus(false);
+                    return false;
+                }
+            } catch (error) {
+                updateConnectionStatus(false);
+                return false;
+            }
+        }
+
+        function updateConnectionStatus(connected) {
+            const dot = document.getElementById('statusDot');
+            const text = document.getElementById('statusText');
+            
+            if (connected) {
+                dot.className = 'status-dot active';
+                text.textContent = 'CONNECTED';
+            } else {
+                dot.className = 'status-dot inactive';
+                text.textContent = 'DISCONNECTED';
+            }
+        }
+
+        // Load data from localStorage
+        function loadPersistedData() {
+            try {
+                const saved = localStorage.getItem('superEliteHistory');
+                if (saved) {
+                    signalHistory = JSON.parse(saved);
+                    updateHistoryTable();
+                }
+                
+                const savedStats = localStorage.getItem('superEliteStats');
+                if (savedStats) {
+                    const stats = JSON.parse(savedStats);
+                    updateStatsDisplay(stats);
+                }
+            } catch (e) {
+                console.error('Error loading persisted data:', e);
+            }
+        }
+
+        // Save data to localStorage
+        function savePersistedData() {
+            try {
+                localStorage.setItem('superEliteHistory', JSON.stringify(signalHistory));
+            } catch (e) {
+                console.error('Error saving history:', e);
+            }
+        }
+
+        function saveStats(stats) {
+            try {
+                localStorage.setItem('superEliteStats', JSON.stringify(stats));
+            } catch (e) {
+                console.error('Error saving stats:', e);
+            }
+        }
+
+        function init() {
+            loadPersistedData();
+            initChart();
+            checkConnection();
+            getMarketStatus();
+            init3DBackground();
+            
+            connectionCheckInterval = setInterval(checkConnection, 30000);
+            marketStatusInterval = setInterval(getMarketStatus, 60000);
+            
+            log('✅ SUPER ELITE SYSTEM READY FOR SIGNAL GENERATION');
+        }
+
+        function initChart() {
+            const pair = document.getElementById('pair').value;
+            loadChart(pair);
+        }
+
+        function updateChart() {
+            const pair = document.getElementById('pair').value;
+            loadChart(pair);
+        }
+
+        function loadChart(symbol) {
+            if (typeof TradingView === 'undefined') {
+                setTimeout(() => loadChart(symbol), 100);
+                return;
+            }
+
+            const container = document.getElementById('tradingview_chart');
+            container.innerHTML = '<div class="chart-loading">LOADING CHART...</div>';
+
+            tradingViewWidget = new TradingView.widget({
+                width: "100%",
+                height: Math.max(500, window.innerHeight * 0.5),
+                symbol: `FX:${symbol}`,
+                interval: "1",
+                timezone: "Etc/UTC",
+                theme: "dark",
+                style: "1",
+                locale: "en",
+                toolbar_bg: "#000000",
+                enable_publishing: false,
+                allow_symbol_change: false,
+                container_id: "tradingview_chart",
+                studies: ["RSI@tv-basicstudies", "MACD@tv-basicstudies", "BB@tv-basicstudies"],
+                hide_top_toolbar: false,
+                hide_legend: false,
+                save_image: false
+            });
+
+            log(`📊 CHART LOADED: ${symbol}`);
+        }
+
+        function log(message) {
+            const logBox = document.getElementById('log');
+            const timestamp = new Date().toLocaleTimeString();
+            logBox.innerHTML += `\n[${timestamp}] ${message}`;
+            logBox.scrollTop = logBox.scrollHeight;
+        }
+
+        function updateOutput(content, isError = false) {
+            const output = document.getElementById('output');
+            output.className = isError ? 'output-box error' : 'output-box';
+            output.innerHTML = content;
+        }
+
+        async function generateSignal() {
+            if (!isForexMarketOpen()) {
+                updateOutput(`
+                    <div class="output-content">
+                        <div class="output-icon">🔴</div>
+                        <div class="output-text">
+                            <strong>MARKET IS CLOSED</strong><br>
+                            FOREX MARKET IS CURRENTLY CLOSED (WEEKEND/HOLIDAY).<br>
+                            PLEASE WAIT FOR MARKET TO OPEN (SUNDAY 22:00 UTC - FRIDAY 22:00 UTC).
+                        </div>
+                    </div>
+                `, true);
+                return;
+            }
+
+            const connected = await checkConnection();
+            if (!connected) {
+                updateOutput(`
+                    <div class="output-content">
+                        <div class="output-icon">⚠️</div>
+                        <div class="output-text">
+                            <strong>CONNECTION ERROR</strong><br>
+                            CANNOT CONNECT TO BACKEND SERVER.<br>
+                            PLEASE ENSURE THE SERVER IS RUNNING.
+                        </div>
+                    </div>
+                `, true);
+                return;
+            }
+
+            const btn = document.getElementById('generateBtn');
+            const pair = document.getElementById('pair').value;
+            const timeframe = document.getElementById('timeframe').value;
+
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>ANALYZING...</span>';
+
+            updateOutput(`
+                <div class="output-content">
+                    <div class="output-icon spinning">🛰️</div>
+                    <div class="output-text">
+                        <strong>ANALYZING ${pair}...</strong><br>
+                        SCANNING MULTIPLE TIMEFRAMES...<br>
+                        ANALYZING 10+ INDICATORS...<br>
+                        <div class="progress-bar"><div class="progress-fill"></div></div>
+                    </div>
+                </div>
+            `);
+
+            log(`🔍 ANALYZING ${pair} FOR ${timeframe}-MINUTE SIGNAL...`);
+
+            try {
+                const response = await fetch(`${BACKEND_URL}/generate-signal`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ pair, timeframe })
+                });
+
+                const data = await response.json();
+                if (!response.ok) {
+                    throw new Error(data.error || 'Analysis failed');
+                }
+
+                const signalIcon = data.signal === 'CALL' ? '📈' : '📉';
+                const signalText = data.signal === 'CALL' ? '⬆️ BUY' : '⬇️ SELL';
+                const signalColor = data.signal === 'CALL' ? '#00ff88' : '#ff3366';
+
+                let pressureInfo = '';
+                if (data.pressure_analysis) {
+                    const p = data.pressure_analysis;
+                    pressureInfo = `
+                        <div class="analysis-section">
+                            <div class="section-title">🔍 MARKET PRESSURE ANALYSIS</div>
+                            <div class="analysis-grid">
+                                <div class="analysis-item">
+                                    <span class="label">BUYER PRESSURE:</span>
+                                    <span class="value positive">${p.buyer_pressure}%</span>
+                                </div>
+                                <div class="analysis-item">
+                                    <span class="label">SELLER PRESSURE:</span>
+                                    <span class="value negative">${p.seller_pressure}%</span>
+                                </div>
+                                <div class="analysis-item">
+                                    <span class="label">LOWER REJECTIONS:</span>
+                                    <span class="value">${p.lower_rejections}</span>
+                                </div>
+                                <div class="analysis-item">
+                                    <span class="label">UPPER REJECTIONS:</span>
+                                    <span class="value">${p.upper_rejections}</span>
+                                </div>
+                                <div class="analysis-item">
+                                    <span class="label">MOMENTUM:</span>
+                                    <span class="value">${p.momentum}%</span>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }
+
+                let predictionInfo = '';
+                if (data.prediction_data) {
+                    const pred = data.prediction_data;
+                    predictionInfo = `
+                        <div class="analysis-section">
+                            <div class="section-title">🎯 NEXT CANDLE PREDICTION</div>
+                            <div class="analysis-grid">
+                                <div class="analysis-item">
+                                    <span class="label">CALL SCORE:</span>
+                                    <span class="value">${pred.call_score}</span>
+                                </div>
+                                <div class="analysis-item">
+                                    <span class="label">PUT SCORE:</span>
+                                    <span class="value">${pred.put_score}</span>
+                                </div>
+                            </div>
+                            <div class="reasoning">💡 ${pred.reasoning}</div>
+                        </div>
+                    `;
+                }
+
+                updateOutput(`
+                    <div class="output-content">
+                        <div class="signal-header" style="color: ${signalColor}">
+                            <div class="signal-icon">${signalIcon}</div>
+                            <div class="signal-main">
+                                <div class="signal-type">${signalText}</div>
+                                <div class="signal-confidence">CONFIDENCE: ${data.confidence}%</div>
+                            </div>
+                        </div>
+                        <div class="signal-details">
+                            <div class="detail-item">
+                                <span class="detail-label">PAIR:</span>
+                                <span class="detail-value">${pair}</span>
+                            </div>
+                            <div class="detail-item">
+                                <span class="detail-label">ENTRY TIME:</span>
+                                <span class="detail-value">${data.entry_time}</span>
+                            </div>
+                            <div class="detail-item">
+                                <span class="detail-label">EXPIRY TIME:</span>
+                                <span class="detail-value">${data.expiry_time}</span>
+                            </div>
+                        </div>
+                        ${pressureInfo}
+                        ${predictionInfo}
+                        <div class="waiting-indicator">⏳ WAITING FOR RESULT...</div>
+                    </div>
+                `);
+
+                log(`✅ ${data.signal} SIGNAL | CONFIDENCE: ${data.confidence}%`);
+                if (data.pressure_analysis) {
+                    log(`💪 BUYER: ${data.pressure_analysis.buyer_pressure}% | SELLER: ${data.pressure_analysis.seller_pressure}%`);
+                }
+                log(`⏰ ENTRY: ${data.entry_time} | EXPIRY: ${data.expiry_time}`);
+
+                const trade = {
+                    trade_id: data.trade_id,
+                    time: new Date().toLocaleTimeString(),
+                    pair: pair,
+                    signal: data.signal,
+                    confidence: data.confidence,
+                    entry_time: data.entry_time,
+                    expiry_time: data.expiry_time,
+                    timeframe: timeframe,
+                    status: 'PENDING'
+                };
+
+                addToHistory(trade);
+
+                const expiryTime = new Date(data.expiry_time);
+                const now = new Date();
+                const delay = Math.max(5000, (expiryTime - now) + 1000);
+                setTimeout(() => checkResult(data.trade_id), delay);
+
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fa-solid fa-rocket"></i><span>GENERATE SIGNAL</span>';
+
+            } catch (error) {
+                console.error(error);
+                updateOutput(`
+                    <div class="output-content">
+                        <div class="output-icon">❌</div>
+                        <div class="output-text">
+                            <strong>ANALYSIS FAILED</strong><br>
+                            ERROR: ${error.message}<br><br>
+                            PLEASE ENSURE:<br>
+                            ✓ BACKEND SERVER IS RUNNING<br>
+                            ✓ MARKET IS OPEN<br>
+                            ✓ INTERNET CONNECTION IS ACTIVE
+                        </div>
+                    </div>
+                `, true);
+                log(`❌ ERROR: ${error.message}`);
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fa-solid fa-rocket"></i><span>GENERATE SIGNAL</span>';
+            }
+        }
+
+        async function checkResult(tradeId) {
+            try {
+                const response = await fetch(`${BACKEND_URL}/check-result`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ trade_id: tradeId })
+                });
+
+                const data = await response.json();
+
+                if (data.status === 'PENDING') {
+                    const delay = 5000;
+                    setTimeout(() => checkResult(tradeId), delay);
+                    return;
+                }
+
+                if (data.status === 'CLOSED') {
+                    log(`🎯 RESULT: ${data.result} | ENTRY: ${data.entry_price.toFixed(5)} | CLOSE: ${data.close_price.toFixed(5)}`);
+                    updateTradeResult(tradeId, data);
+                    updateStats(data.stats);
+                    saveStats(data.stats);
+                }
+            } catch (error) {
+                console.error('Result check error:', error);
+                setTimeout(() => checkResult(tradeId), 10000);
+            }
+        }
+
+        function addToHistory(trade) {
+            signalHistory.unshift(trade);
+            if (signalHistory.length > 100) signalHistory.pop();
+            updateHistoryTable();
+            savePersistedData();
+        }
+
+        function updateTradeResult(tradeId, result) {
+            const trade = signalHistory.find(t => t.trade_id === tradeId);
+            if (trade) {
+                trade.result = result.result;
+                trade.close_price = result.close_price;
+                trade.entry_price = result.entry_price;
+                trade.status = 'CLOSED';
+                updateHistoryTable();
+                savePersistedData();
+            }
+        }
+
+        function updateHistoryTable() {
+            const tbody = document.getElementById('signalHistory');
+
+            if (signalHistory.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="9" class="empty-state">NO SIGNALS YET.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = signalHistory.map(trade => {
+                const resultClass = trade.result === 'WIN' ? 'result-win' : trade.result === 'LOSS' ? 'result-loss' : 'result-pending';
+
+                return `
+                    <tr class="${resultClass}">
+                        <td>${trade.time}</td>
+                        <td>${trade.pair}</td>
+                        <td class="${trade.signal === 'CALL' ? 'call-signal' : 'put-signal'}">${trade.signal}</td>
+                        <td>${trade.confidence}%</td>
+                        <td>${trade.entry_time || '-'}</td>
+                        <td>${trade.expiry_time || '-'}</td>
+                        <td>${trade.entry_price ? trade.entry_price.toFixed(5) : '-'}</td>
+                        <td>${trade.close_price ? trade.close_price.toFixed(5) : '-'}</td>
+                        <td class="${resultClass}">${trade.result || 'PENDING'}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function updateStats(stats) {
+            updateStatsDisplay(stats);
+        }
+
+        function updateStatsDisplay(stats) {
+            const total = stats.total_wins + stats.total_losses;
+            const winRate = total > 0 ? ((stats.total_wins / total) * 100).toFixed(1) : 0;
+
+            document.getElementById('totalSignals').textContent = total;
+            document.getElementById('winRate').textContent = `${winRate}%`;
+            document.getElementById('winStreak').textContent = stats.win_streak;
+            document.getElementById('successScore').textContent = `${stats.total_wins}/${total}`;
+        }
+
+        function clearHistory() {
+            if (confirm('ARE YOU SURE YOU WANT TO CLEAR ALL SIGNAL HISTORY?')) {
+                signalHistory = [];
+                updateHistoryTable();
+                localStorage.removeItem('superEliteHistory');
+                log('🗑️ HISTORY CLEARED');
+            }
+        }
+
+        // 3D Background Initialization
+        function init3DBackground() {
+            const container = document.getElementById('canvas-container');
+            let camera, scene, renderer;
+            let particles, geometry;
+            let mouseX = 0, mouseY = 0;
+            let windowHalfX = window.innerWidth / 2;
+            let windowHalfY = window.innerHeight / 2;
+
+            function init() {
+                scene = new THREE.Scene();
+                scene.fog = new THREE.FogExp2(0x000000, 0.0008);
+
+                camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 2, 2000);
+                camera.position.z = 1000;
+
+                geometry = new THREE.BufferGeometry();
+                const vertices = [];
+                const particleCount = 12000;
+
+                for (let i = 0; i < particleCount; i++) {
+                    const theta = Math.random() * Math.PI * 2;
+                    const phi = Math.random() * Math.PI * 2;
+                    const R = 600 + (Math.random() - 0.5) * 100;
+                    const r = 150 + (Math.random() - 0.5) * 300;
+
+                    const x = (R + r * Math.cos(theta)) * Math.cos(phi);
+                    const y = (R + r * Math.cos(theta)) * Math.sin(phi);
+                    const z = r * Math.sin(theta);
+
+                    vertices.push(x, y, z);
+                }
+
+                geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+
+                const material = new THREE.PointsMaterial({
+                    color: 0xffffff,
+                    size: 2,
+                    sizeAttenuation: true,
+                    transparent: true,
+                    opacity: 0.6
+                });
+
+                particles = new THREE.Points(geometry, material);
+                scene.add(particles);
+
+                renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+                renderer.setPixelRatio(window.devicePixelRatio);
+                renderer.setSize(window.innerWidth, window.innerHeight);
+                container.appendChild(renderer.domElement);
+
+                document.addEventListener('mousemove', onDocumentMouseMove);
+                window.addEventListener('resize', onWindowResize);
+            }
+
+            function onWindowResize() {
+                windowHalfX = window.innerWidth / 2;
+                windowHalfY = window.innerHeight / 2;
+
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            }
+
+            function onDocumentMouseMove(event) {
+                mouseX = (event.clientX - windowHalfX) * 0.5;
+                mouseY = (event.clientY - windowHalfY) * 0.5;
+            }
+
+            function animate() {
+                requestAnimationFrame(animate);
+                render();
+            }
+
+            function render() {
+                const time = Date.now() * 0.0001;
+
+                particles.rotation.x = time * 0.5;
+                particles.rotation.y = time * 0.2;
+
+                camera.position.x += (mouseX - camera.position.x) * 0.05;
+                camera.position.y += (-mouseY - camera.position.y) * 0.05;
+                camera.lookAt(scene.position);
+
+                renderer.render(scene, camera);
+            }
+
+            init();
+            animate();
+        }
+
+        window.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+
+</html>

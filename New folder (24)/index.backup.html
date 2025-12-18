@@ -1,0 +1,349 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QBT X-MAHIR BOT PRO V3 - ADVANCED REAL ANALYSIS</title>
+    <link rel="stylesheet" href="style.css">
+    <script type="text/javascript" src="https://s3.tradingview.com/tv.js"></script>
+</head>
+
+<body>
+    <div id="notification" style="display: none;">
+        <div class="close-btn" onclick="document.getElementById('notification').style.display='none'">✕</div>
+        <h3>🚀 Join MAHIR Telegram Channel</h3>
+        <p>Get latest updates & premium signals!</p>
+        <a href="https://t.me/MAHIR_SIGNAL_ROBO" target="_blank">
+            <button><span>📲 Join Telegram Now</span></button>
+        </a>
+    </div>
+
+    <div class="container">
+        <div class="header">
+            <h1>🚀 QBT X-MAHIR BOT PRO V3 (SURE SHOT)</h1>
+            <div class="owner">👤 OWNER: MAHIR | MULTI-TIMEFRAME ANALYSIS</div>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-card">
+                <h4>Total Trades</h4>
+                <div class="value" id="totalSignals">0</div>
+            </div>
+            <div class="stat-card">
+                <h4>Win Rate</h4>
+                <div class="value" id="winRate">N/A</div>
+            </div>
+            <div class="stat-card">
+                <h4>Profit/Loss</h4>
+                <div class="value" id="totalProfit">$0.00</div>
+            </div>
+            <div class="stat-card">
+                <h4>Win Streak</h4>
+                <div class="value" id="winStreak">0</div>
+            </div>
+        </div>
+
+        <div class="grid">
+            <div class="panel">
+                <h2>⚙️ Trading Configuration</h2>
+                <div class="form-group">
+                    <label>Strategy</label>
+                    <select id="strategy" disabled>
+                        <option value="sureshot">🎯 SURE SHOT PRO (M1, M5, M15)</option>
+                    </select>
+                    <div class="strategy-info" id="strategyInfo"></div>
+                </div>
+
+                <div class="form-group">
+                    <label>Entry Timeframe</label>
+                    <select id="timeframe" disabled>
+                        <option value="1">M1 (1 Minute)</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Currency Pair</label>
+                    <select id="pair">
+                        <option>EURUSD</option>
+                        <option>GBPUSD</option>
+                        <option>USDJPY</option>
+                        <option>AUDUSD</option>
+                        <option>USDCAD</option>
+                        <option>EURGBP</option>
+                        <option>EURJPY</option>
+                        <option>GBPJPY</option>
+                    </select>
+                </div>
+
+                <div class="control-buttons">
+                    <button class="btn-primary" onclick="generateSignal()" id="generateBtn">
+                        <span>🚀 SCAN FOR SURE-SHOT SIGNAL</span>
+                    </button>
+                </div>
+
+                <div id="output">📡 Waiting for analysis... Press the button to start.</div>
+            </div>
+
+            <div class="chart-container">
+                <h2>📈 Live Market Chart (1-Minute)</h2>
+                <div id="tradingview_chart"></div>
+                <div id="log">📘 System Initialized. Using SURE-SHOT PRO strategy.</div>
+            </div>
+        </div>
+
+        <div class="signal-history">
+            <h2>📊 Real-Time Trade History</h2>
+            <table class="signal-table">
+                <thead>
+                    <tr>
+                        <th>Time</th>
+                        <th>Pair</th>
+                        <th>Signal</th>
+                        <th>Confidence</th>
+                        <th>Entry</th>
+                        <th>Close</th>
+                        <th>P/L</th>
+                        <th>Result</th>
+                    </tr>
+                </thead>
+                <tbody id="signalHistory">
+                    <tr>
+                        <td colspan="8" style="text-align: center; color: var(--text-dim);">No trades yet.</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        let signalHistory = [];
+        let tradingViewWidget = null;
+        const BACKEND_URL = 'http://127.0.0.1:5000';
+
+        const strategyInfo = {
+            sureshot: "<strong>SURE SHOT PRO:</strong> Scans M1, M5, and M15 timeframes for perfect confluence of RSI, Stochastic & Bollinger Bands to deliver high-probability 1-minute signals."
+        };
+
+        function init() {
+            initTradingView();
+            updateStrategyInfo();
+            log("✅ System ready for SURE-SHOT analysis.");
+            document.getElementById('pair').addEventListener('change', () => loadChart(get('pair')));
+        }
+
+        function updateStrategyInfo() {
+            document.getElementById('strategyInfo').innerHTML = strategyInfo.sureshot;
+        }
+
+        function get(id) { return document.getElementById(id).value; }
+        function display(id, msg) { document.getElementById(id).innerHTML = msg; }
+        function log(msg) {
+            const logBox = document.getElementById("log");
+            const timestamp = new Date().toLocaleTimeString();
+            logBox.innerHTML += `\n[${timestamp}] ${msg}`;
+            logBox.scrollTop = logBox.scrollHeight;
+        }
+
+        function initTradingView() {
+            loadChart('EURUSD');
+        }
+
+        function loadChart(symbol = "EURUSD") {
+            if (typeof TradingView === 'undefined') {
+                setTimeout(() => loadChart(symbol), 100);
+                return;
+            }
+            const container = document.getElementById('tradingview_chart');
+            container.innerHTML = '';
+            tradingViewWidget = new TradingView.widget({
+                width: "100%",
+                height: 500,
+                symbol: `FX:${symbol}`,
+                interval: "1",
+                timezone: "Etc/UTC",
+                theme: "dark",
+                style: "1",
+                locale: "en",
+                toolbar_bg: "#0a0a14",
+                enable_publishing: false,
+                allow_symbol_change: true,
+                save_image: false,
+                container_id: "tradingview_chart",
+                studies: ["RSI@tv-basicstudies", "Stochastic@tv-basicstudies", "BollingerBands@tv-basicstudies"],
+                disabled_features: ["use_localstorage_for_settings", "header_widget"]
+            });
+            log(`📊 Chart loaded: ${symbol} (M1)`);
+        }
+
+        async function generateSignal() {
+            const generateBtn = document.getElementById('generateBtn');
+            generateBtn.disabled = true;
+            generateBtn.innerHTML = '<span>⏳ SCANNING...</span>';
+
+            const pair = get("pair");
+            display("output", `🛰️ RUNNING MULTI-TIMEFRAME ANALYSIS...\n━━━━━━━━━━━━━━━━━━━━━━\n➡️ STRATEGY: SURE SHOT PRO\n➡️ PAIR: ${pair}\n➡️ TIMEFRAMES: M1, M5, M15\n\n🔍 Looking for perfect confluence...`);
+            log(`🚀 Requesting SURE-SHOT signal for ${pair}...`);
+
+            try {
+                const response = await fetch(`${BACKEND_URL}/generate-signal`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ strategy: 'sureshot', pair: `${pair}=X`, timeframe: '1' })
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) throw new Error(data.error || 'Server error');
+
+                if (data.signal === 'NEUTRAL') {
+                    display("output", `🧘 NO SIGNAL FOUND\n━━━━━━━━━━━━━━━━━━━━━━\nMarket conditions do not meet the strict SURE-SHOT criteria for ${pair} at this time.`);
+                    log(`❌ No high-probability setup found for ${pair}.`);
+                    generateBtn.disabled = false;
+                    generateBtn.innerHTML = '<span>🚀 SCAN FOR SURE-SHOT SIGNAL</span>';
+                    return;
+                }
+
+                const timeStr = new Date().toLocaleTimeString();
+                const signalMsg = `✅ SURE-SHOT SIGNAL CONFIRMED\n` +
+                    `━━━━━━━━━━━━━━━━━━━━━━\n` +
+                    `💱 PAIR: ${data.pair}\n` +
+                    `📈 SIGNAL: ${data.signal === 'CALL' ? '🟢 CALL' : '🔴 PUT'}\n` +
+                    `🎯 CONFIDENCE: ${data.confidence}%\n` +
+                    `💰 ENTRY PRICE: ${data.entry_price.toFixed(5)}\n` +
+                    `━━━━━━━━━━━━━━━━━━━━━━\n` +
+                    `M1 RSI: ${data.indicator_values.RSI_1m} | M5 RSI: ${data.indicator_values.RSI_5m}\n` +
+                    `M1 STOCH: ${data.indicator_values.STOCH_1m}\n` +
+                    `\n⏳ WAITING FOR 1M CANDLE TO CLOSE...`;
+
+                display("output", signalMsg);
+                log(`✅ Confirmed Signal: ${data.signal} for ${data.pair} @ ${data.entry_price.toFixed(5)}`);
+
+                const tradeData = {
+                    trade_id: data.trade_id,
+                    time: timeStr,
+                    pair: data.pair,
+                    signal: data.signal,
+                    confidence: data.confidence,
+                    entry_price: data.entry_price,
+                    result: 'PENDING'
+                };
+
+                addToHistory(tradeData);
+                startResultChecker(data.trade_id);
+
+            } catch (error) {
+                console.error("Error:", error);
+                display("output", `❌ ANALYSIS FAILED\n━━━━━━━━━━━━━━━━━━━━━━\nError: ${error.message}. Ensure the Python backend is running.`);
+                log(`❌ Error: ${error.message}`);
+                generateBtn.disabled = false;
+                generateBtn.innerHTML = '<span>🚀 SCAN FOR SURE-SHOT SIGNAL</span>';
+            }
+        }
+
+        function startResultChecker(trade_id) {
+            log(`⏱️ Waiting 62 seconds for trade ${trade_id.substring(0, 8)} to close...`);
+            setTimeout(() => {
+                fetchResult(trade_id);
+            }, 62000);
+        }
+
+        async function fetchResult(trade_id) {
+            log(`🔍 Checking result for trade ${trade_id.substring(0, 8)}...`);
+            try {
+                const response = await fetch(`${BACKEND_URL}/check-result`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ trade_id: trade_id })
+                });
+
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.error);
+
+                if (data.status === 'PENDING') {
+                    log(`⏳ Result still pending. Retrying in 5s.`);
+                    setTimeout(() => fetchResult(trade_id), 5000);
+                } else if (data.status === 'CLOSED') {
+                    log(`✅ Trade Closed: ${data.result}! Profit: $${data.profit.toFixed(2)}`);
+                    updateUIWithResult(trade_id, data);
+                    const generateBtn = document.getElementById('generateBtn');
+                    generateBtn.disabled = false;
+                    generateBtn.innerHTML = '<span>🚀 SCAN FOR SURE-SHOT SIGNAL</span>';
+                }
+            } catch (error) {
+                console.error("Result check failed:", error);
+                log(`❌ Result check failed: ${error.message}`);
+            }
+        }
+
+        function updateUIWithResult(trade_id, data) {
+            const stats = data.stats;
+            const totalTrades = stats.total_wins + stats.total_losses;
+            const winRate = totalTrades > 0 ? ((stats.total_wins / totalTrades) * 100).toFixed(1) : 'N/A';
+
+            document.getElementById('totalSignals').textContent = totalTrades;
+            document.getElementById('winRate').textContent = winRate === 'N/A' ? 'N/A' : `${winRate}%`;
+            document.getElementById('totalProfit').textContent = `$${stats.total_profit.toFixed(2)}`;
+            document.getElementById('winStreak').textContent = stats.win_streak;
+
+            const profitElement = document.getElementById('totalProfit');
+            profitElement.style.color = stats.total_profit >= 0 ? 'var(--success)' : 'var(--danger)';
+
+            const tradeIndex = signalHistory.findIndex(t => t.trade_id === trade_id);
+            if (tradeIndex !== -1) {
+                signalHistory[tradeIndex].result = data.result;
+                signalHistory[tradeIndex].close_price = data.close_price;
+                signalHistory[tradeIndex].profit = data.profit;
+            }
+            updateHistoryTable();
+        }
+
+        function addToHistory(tradeData) {
+            signalHistory.unshift(tradeData);
+            if (signalHistory.length > 50) signalHistory.pop();
+            updateHistoryTable();
+        }
+
+        function updateHistoryTable() {
+            const tableBody = document.getElementById('signalHistory');
+            if (signalHistory.length === 0) {
+                tableBody.innerHTML = '<tr><td colspan="8" style="text-align: center; color: var(--text-dim);">No trades yet.</td></tr>';
+                return;
+            }
+
+            tableBody.innerHTML = '';
+            signalHistory.forEach(trade => {
+                const row = document.createElement('tr');
+                let resultClass, profitClass, resultText = trade.result, profitText = '-';
+
+                if (trade.result === 'WIN') {
+                    resultClass = 'result-win';
+                    profitClass = 'result-win';
+                    profitText = `+$${trade.profit.toFixed(2)}`;
+                } else if (trade.result === 'LOSS') {
+                    resultClass = 'result-loss';
+                    profitClass = 'result-loss';
+                    profitText = `-$${Math.abs(trade.profit).toFixed(2)}`;
+                } else {
+                    resultClass = 'result-pending';
+                }
+
+                row.innerHTML = `
+          <td>${trade.time}</td>
+          <td>${trade.pair}</td>
+          <td class="${trade.signal === 'CALL' ? 'call-signal' : 'put-signal'}">${trade.signal}</td>
+          <td>${trade.confidence}%</td>
+          <td>${trade.entry_price.toFixed(5)}</td>
+          <td>${trade.close_price ? trade.close_price.toFixed(5) : '-'}</td>
+          <td class="${profitClass}">${profitText}</td>
+          <td class="${resultClass}">${resultText}</td>
+        `;
+                tableBody.appendChild(row);
+            });
+        }
+
+        window.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+
+</html>
